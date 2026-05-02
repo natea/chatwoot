@@ -1,0 +1,113 @@
+{
+  "repo_name": "chatwoot",
+  "repo_dir": "chatwoot",
+  "language": "Ruby",
+  "install_method": "docker",
+  "ports": ["18000", "3036", "18001", "18002", "18003", "18004"],
+  "env_needed": true,
+  "env_vars": [
+    {
+      "name": "SECRET_KEY_BASE",
+      "description": "Used to verify the integrity of signed cookies. Must be a lengthy secure hex string.",
+      "example": "replace_with_lengthy_secure_hex",
+      "required": true,
+      "generate_command": "openssl rand -hex 64"
+    },
+    {
+      "name": "POSTGRES_PASSWORD",
+      "description": "Password for the PostgreSQL database user. Used by both the Rails app and the postgres container.",
+      "example": "",
+      "required": true,
+      "generate_command": "openssl rand -hex 16"
+    },
+    {
+      "name": "REDIS_PASSWORD",
+      "description": "Password for the Redis service running inside Docker. Set to any string to secure the Redis instance.",
+      "example": "",
+      "required": true,
+      "generate_command": "openssl rand -hex 16"
+    },
+    {
+      "name": "FRONTEND_URL",
+      "description": "The public URL of the Chatwoot app. Used to generate links in emails and notifications.",
+      "example": "http://0.0.0.0:3000",
+      "required": false,
+      "generate_command": null
+    },
+    {
+      "name": "SMTP_ADDRESS",
+      "description": "SMTP server address for outgoing emails. Leave empty to use sendmail/postfix, or set to 'mailhog' for the bundled dev mail server.",
+      "example": "",
+      "required": false,
+      "generate_command": null
+    },
+    {
+      "name": "OPENAI_API_KEY",
+      "description": "OpenAI API key for AI-powered features (Captain AI agent). Optional.",
+      "example": "",
+      "required": false,
+      "generate_command": null
+    },
+    {
+      "name": "STRIPE_SECRET_KEY",
+      "description": "Stripe secret API key for billing features. Optional.",
+      "example": "",
+      "required": false,
+      "generate_command": null
+    },
+    {
+      "name": "FB_APP_SECRET",
+      "description": "Facebook App Secret for Facebook/Instagram channel integration. Optional.",
+      "example": "",
+      "required": false,
+      "generate_command": null
+    },
+    {
+      "name": "SLACK_CLIENT_ID",
+      "description": "Slack OAuth client ID for Slack integration. Optional.",
+      "example": "",
+      "required": false,
+      "generate_command": null
+    },
+    {
+      "name": "GOOGLE_OAUTH_CLIENT_ID",
+      "description": "Google OAuth client ID for Google sign-in. Optional.",
+      "example": "",
+      "required": false,
+      "generate_command": null
+    }
+  ],
+  "env_files": [
+    {
+      "source_template": ".env.example",
+      "target": ".env"
+    }
+  ],
+  "sys_deps_needed": false,
+  "sys_deps": [],
+  "sql_files": [],
+  "db_init_command": "docker compose run --rm rails bundle exec rails db:chatwoot_prepare",
+  "db_init_notes": "Run before docker compose up -d. Starts postgres and redis dependencies automatically, creates the database, runs all migrations. In development mode also runs db:seed creating the SuperAdmin test user.",
+  "seed_command": "docker compose exec rails bundle exec rails db:seed",
+  "seed_notes": "Run after docker compose up -d when containers are running. Creates SuperAdmin user john@acme.inc / Password1! and sample Acme Inc account with test conversations. Already included in db:chatwoot_prepare for development mode.",
+  "makefile": true,
+  "dockerfile": true,
+  "compose_file": "docker-compose.yaml",
+  "runtime_version_required": "ruby@3.4.4, node@24.13.0 (baked into Docker images; no host runtime required)",
+  "install_command": "docker compose -f docker-compose.yaml build",
+  "start_command": "docker compose -f docker-compose.yaml up -d",
+  "stop_command": "docker compose -f docker-compose.yaml down",
+  "health_check_url": "http://localhost:18000",
+  "admin_url": "http://localhost:18000/super_admin",
+  "user_url": "http://localhost:18000",
+  "default_credentials": [
+    {
+      "role": "SuperAdmin",
+      "url": "http://localhost:18000/auth/sign_in",
+      "username_or_email": "john@acme.inc",
+      "password": "Password1!",
+      "notes": "seeded by bundle exec rails db:seed (development mode only); also created automatically by db:chatwoot_prepare"
+    }
+  ],
+  "notes": "Development compose file (docker-compose.yaml) builds local Docker images — requires 'docker compose build' before first run. Vite dev server is already configured with '--host' flag and VITE_DEV_SERVER_HOST=0.0.0.0, so no fix needed for container accessibility. Port 18000 = Rails app, 3036 = Vite dev server, 18001 = PostgreSQL, 18002 = Redis, 18003 = Mailhog SMTP, 18004 = Mailhog Web UI. ACTIVE_RECORD_ENCRYPTION_* keys (commented out in .env.example) are only required if using MFA/2FA features; generate with 'docker compose run --rm rails bundle exec rails db:encryption:init'. FRONTEND_URL defaults to http://0.0.0.0:3000 (works inside containers) but should be set to http://localhost:18000 for correct external link generation."
+}

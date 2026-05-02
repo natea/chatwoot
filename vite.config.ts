@@ -44,6 +44,15 @@ if (isLibraryMode) {
 
 export default defineConfig({
   plugins: plugins,
+  server: {
+    host: '0.0.0.0',
+    allowedHosts: true,
+    cors: true,
+    hmr: {
+      host: 'localhost',
+      protocol: 'ws',
+    },
+  },
   build: {
     rollupOptions: {
       output: {

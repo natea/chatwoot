@@ -30,5 +30,13 @@ do
   sleep 2;
 done
 
+echo "Waiting for vite dev server...."
+VITE_HOST="${VITE_DEV_SERVER_HOST:-vite}"
+until wget -S --spider "http://${VITE_HOST}:3036/" 2>&1 | grep -q "HTTP/"
+do
+  sleep 2;
+done
+echo "Vite dev server ready."
+
 # Execute the main process of the container
 exec "$@"
